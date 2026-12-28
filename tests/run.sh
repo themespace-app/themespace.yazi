@@ -18,7 +18,7 @@ until_so() {
 app=$(readlink -f "$(command -v "${1:-yazi}")")
 unset TMUX
 export TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$home"
-trap 'tmux kill-server 2>/dev/null || true; rm -rf "$home"' EXIT
+trap 'tmux kill-server 2>/dev/null || true; sleep 0.3; rm -rf "$home" || true' EXIT
 tmux -f /dev/null new-session -d -x 110 -y 36 "sleep 1000"
 tmux set -g remain-on-exit on; tmux set -g escape-time 10; tmux set -ga terminal-features ",*:RGB"
 shows() { tmux capture-pane -p | grep -qF "$1"; }
