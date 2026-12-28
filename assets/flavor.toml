@@ -1,0 +1,95 @@
+[app]
+overall = { fg = "#{{foreground}}", bg = "#{{background}}" }
+
+[mgr]
+cwd = { fg = "#{{info}}" }
+find_keyword = { fg = "#{{warning}}", bold = true, underline = true }
+find_position = { fg = "#{{ansi5}}", bg = "reset", bold = true }
+marker_copied = { fg = "#{{success}}", bg = "#{{success}}" }
+marker_cut = { fg = "#{{error}}", bg = "#{{error}}" }
+marker_marked = { fg = "#{{info}}", bg = "#{{info}}" }
+marker_selected = { fg = "#{{warning}}", bg = "#{{warning}}" }
+count_copied = { fg = "#{{on_success}}", bg = "#{{success}}" }
+count_cut = { fg = "#{{on_error}}", bg = "#{{error}}" }
+count_selected = { fg = "#{{on_warning}}", bg = "#{{warning}}" }
+border_style = { fg = "#{{border}}" }
+
+[tabs]
+active = { fg = "#{{accentForeground}}", bg = "#{{accentFill}}", bold = true }
+inactive = { fg = "#{{muted}}", bg = "#{{surface}}" }
+
+[mode]
+normal_main = { fg = "#{{accentForeground}}", bg = "#{{accentFill}}", bold = true }
+normal_alt = { fg = "#{{foreground}}", bg = "#{{hover}}" }
+select_main = { fg = "#{{on_info}}", bg = "#{{info}}", bold = true }
+select_alt = { fg = "#{{foreground}}", bg = "#{{hover}}" }
+unset_main = { fg = "#{{on_error}}", bg = "#{{error}}", bold = true }
+unset_alt = { fg = "#{{foreground}}", bg = "#{{hover}}" }
+
+[indicator]
+parent = { bg = "#{{hover}}" }
+current = { fg = "#{{selectionForeground}}", bg = "#{{selection}}" }
+preview = { underline = true }
+
+[status]
+overall = { fg = "#{{foreground}}", bg = "#{{surface}}" }
+perm_sep = { fg = "#{{muted}}" }
+perm_type = { fg = "#{{success}}" }
+perm_read = { fg = "#{{warning}}" }
+perm_write = { fg = "#{{error}}" }
+perm_exec = { fg = "#{{info}}" }
+progress_label = { fg = "#{{foreground}}", bold = true }
+progress_normal = { fg = "#{{success}}", bg = "#{{surface}}" }
+progress_error = { fg = "#{{error}}", bg = "#{{surface}}" }
+
+[which]
+border = { fg = "#{{accent}}" }
+cand = { fg = "#{{info}}" }
+rest = { fg = "#{{muted}}" }
+desc = { fg = "#{{foreground}}" }
+separator_style = { fg = "#{{border}}" }
+
+[confirm]
+border = { fg = "#{{accent}}" }
+title = { fg = "#{{accent}}" }
+
+[spot]
+border = { fg = "#{{accent}}" }
+title = { fg = "#{{accent}}" }
+tbl_col = { fg = "#{{info}}" }
+tbl_cell = { fg = "#{{selectionForeground}}", bg = "#{{selection}}" }
+
+[notify]
+title_info = { fg = "#{{success}}" }
+title_warn = { fg = "#{{warning}}" }
+title_error = { fg = "#{{error}}" }
+
+[pick]
+border = { fg = "#{{accent}}" }
+active = { fg = "#{{accent}}", bold = true }
+
+[input]
+border = { fg = "#{{accent}}" }
+
+[cmp]
+border = { fg = "#{{accent}}" }
+
+[tasks]
+border = { fg = "#{{accent}}" }
+hovered = { fg = "#{{accent}}", bold = true }
+
+[help]
+border = { fg = "#{{accent}}" }
+chord = { fg = "#{{info}}" }
+
+[filetype]
+rules = [
+  { mime = "**/image/*", fg = "#{{warning}}" },
+  { mime = "**/{audio,video}/*", fg = "#{{ansi5}}" },
+  { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive}", fg = "#{{error}}" },
+  { mime = "**/application/{pdf,doc,rtf}", fg = "#{{info}}" },
+  { url = "*", is = "orphan", fg = "#{{error}}" },
+  { url = "*", is = "exec", fg = "#{{success}}" },
+  { url = "*/", fg = "#{{accent}}" },
+  { url = "*", fg = "#{{foreground}}" },
+]

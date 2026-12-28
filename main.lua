@@ -1,7 +1,7 @@
 --- @since 25.5.31
--- ThemeSpace in Yazi. Its key lists the themes, and picking one changes every app in the
--- group. The ThemeSpace hub writes this file.
-local program = "@PROGRAM@"
+-- ThemeSpace in Yazi. Its key lists the themes. If the ThemeSpace hub has Yazi, a pick is for
+-- every app in its group. If not, it's for Yazi, and nothing else is needed. The hub installs
+-- this file alone. `alone.lua` is what works without it.
 local swatches = { "background", "surface", "muted", "accent", "syntaxString", "syntaxKeyword", "syntaxNumber" }
 local modes = { "both", "light", "dark" }
 
@@ -9,10 +9,23 @@ local function say(level, text)
   ya.notify({ title = "ThemeSpace", content = text, level = level, timeout = 5 })
 end
 
+local function program()
+  local data = os.getenv("XDG_DATA_HOME")
+  local file = io.open((data and data ~= "" and data or os.getenv("HOME") .. "/.local/share") .. "/themespace/program")
+  local path = file and file:read("*l")
+  if file then
+    file:close()
+  end
+  return path
+end
+
+--- What the hub says. Nothing if it went wrong, and false if there's none or it doesn't
+--- have Yazi.
 local function run(...)
-  local out, failed = Command(program):arg({ "pick", "--app", "yazi", ... }):stdout(Command.PIPED):stderr(Command.PIPED):output()
-  if not out then
-    return say("error", "The hub's program isn't at " .. program .. " any more. " .. tostring(failed))
+  local path = program()
+  local out = path and path ~= "" and Command(path):arg({ "pick", "--app", "yazi", ... }):stdout(Command.PIPED):stderr(Command.PIPED):output()
+  if not out or out.status.code == 3 then
+    return false
   end
   if not out.status.success then
     return say("error", (out.stderr:gsub("%s+$", "")))
@@ -21,6 +34,10 @@ local function run(...)
 end
 
 local function half(theme, mode)
+  -- One that Yazi had isn't for a mode.
+  if theme.own or theme.forget then
+    return (mode == "both" or theme.forget) and {} or nil
+  end
   if mode ~= "both" then
     return type(theme[mode]) == "table" and theme[mode] or nil
   end
@@ -67,7 +84,8 @@ function M:redraw()
   for _, row in ipairs(state.rows) do
     local parts = {
       ui.Span(row.on and " ● " or "   "):fg(c.accent),
-      ui.Span(row.name .. string.rep(" ", math.max(1, w - 2 - 3 - 15 - row.wide))),
+      ui.Span(row.name .. string.rep(" ", math.max(1, w - 2 - 3 - 16 - #row.note - row.wide))),
+      ui.Span(row.note .. " "):fg(c.muted),
     }
     for _, color in ipairs(row.colors) do
       parts[#parts + 1] = ui.Span("██"):fg(color)
@@ -108,15 +126,73 @@ for i = 1, #letters do
   end
 end
 
+--- Yazi reads its flavors again, from version 26.5.6 on.
+local function wear()
+  ya.emit("app:theme", {})
+end
+
 function M:entry()
+  local has_alone, alone = pcall(require, "themespace.alone")
   local text = run("--json")
-  if not text then
+  if text == nil then
     return
+  elseif not text and not has_alone then
+    return say("error", "Yazi isn't in the hub any more.")
   end
-  local all = ya.json_decode(text)
+  local all = text and ya.json_decode(text) or alone.list()
+  -- The hub doesn't know the flavors someone installed.
+  if has_alone then
+    local pick = alone.kept()
+    local own = pick and pick.own
+    local themes = {}
+    for _, some in ipairs({ alone.installed(), all.themes }) do
+      for _, theme in ipairs(some) do
+        if own then
+          theme.on = theme.own == own
+        else
+          theme.on = not theme.own and (theme.id == all.light or theme.id == all.dark)
+        end
+        table.insert(themes, theme.on and 1 or #themes + 1, theme)
+      end
+    end
+    if pick then
+      themes[#themes + 1] = { forget = true, name = "My own settings" }
+    end
+    all.themes = themes
+  else
+    for _, theme in ipairs(all.themes) do
+      theme.on = theme.id == all.light or theme.id == all.dark
+    end
+  end
+
+  local function pick(theme, mode)
+    local said = false
+    if not theme.own and not theme.forget then
+      said = run(theme.id, "--mode", mode)
+      if said == nil then
+        return
+      end
+    end
+    if said then
+      if has_alone then
+        alone.forget()
+      end
+    elseif has_alone then
+      local why = alone.wear(theme, mode)
+      if why then
+        return say("error", tostring(why))
+      end
+    end
+    wear()
+  end
+
   local mode, find, at = 1, "", 1
   local rows = 16
   local draw, shown
+  local looks
+  for _, theme in ipairs(all.themes) do
+    looks = looks or not theme.own and not theme.forget and half(theme, "both") or nil
+  end
 
   function draw()
     shown = {}
@@ -132,14 +208,16 @@ function M:entry()
       local theme = shown[i]
       local colors = {}
       for j, name in ipairs(swatches) do
-        colors[j] = half(theme, modes[mode])[name]
+        colors[j] = theme.swatches and theme.swatches[j] or half(theme, modes[mode])[name]
       end
-      list[#list + 1] = { name = theme.name, wide = utf8.len(theme.name) or #theme.name, on = theme.id == all.light or theme.id == all.dark, at = i == at, colors = colors }
+      list[#list + 1] = { name = theme.name, wide = utf8.len(theme.name) or #theme.name, note = theme.own and "installed" or "", on = theme.on, at = i == at, colors = colors }
     end
+    local c = shown[at] and half(shown[at], modes[mode])
+    looks = c and c.background and c or looks
     show({
       find = find,
       rows = list,
-      colors = half(shown[at] or all.themes[1], shown[at] and modes[mode] or "both"),
+      colors = looks,
       others = #all.others > 0 and " Also changes " .. table.concat(all.others, ", ") or "",
       help = " Enter puts on · / finds · Tab: for " .. (mode == 1 and "light and dark" or modes[mode]),
     })
@@ -153,10 +231,7 @@ function M:entry()
       return show(nil)
     elseif act == "pick" then
       show(nil)
-      if shown[at] and run(shown[at].id, "--mode", modes[mode]) then
-        say("info", shown[at].name .. " is on. Yazi shows it the next time it's opened.")
-      end
-      return
+      return shown[at] and pick(shown[at], modes[mode])
     elseif act == "find" then
       local typed = ya.input({ title = "Find a theme:", value = find, pos = { "top-center", y = 2, w = 50 }, realtime = true, debounce = 0.05 })
       while true do
