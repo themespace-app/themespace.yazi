@@ -2,17 +2,21 @@
 
 <p>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/license-dark.svg"><img src="docs/readme/license-light.svg" height="22" alt="license: MIT"></picture></a>
-  <a href="https://themespace.app/explore"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/themes-dark.svg"><img src="docs/readme/themes-light.svg" height="22" alt="themes: 447"></picture></a>
+  <a href="https://themespace.app/explore"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/themes-dark.svg"><img src="docs/readme/themes-light.svg" height="22" alt="themes: 661"></picture></a>
 </p>
 
 Press `T` in Yazi, move to a theme or find one with `/`, press Enter. It's on at once.
 
-- **447 themes come with it**, and the flavors you already installed are in the same list.
+- **661 themes come with it**, and the flavors you already installed are in the same list.
+- **Tabs** for your favorites, your own, ThemeSpace's, what people share, and collections. Tab goes
+  through them, and `f` makes a theme a favorite.
+- **More online.** Community has what people publish on [themespace.app](https://themespace.app/explore).
+  `i` imports a theme by its code or link. What you pick or star there stays, also without internet.
 - **The list looks like the theme you're on.** Leaving it changes nothing.
-- **Different themes for light and dark**, with Tab. Yazi follows your terminal.
+- **Different themes for light and dark**, with `m`. Yazi follows your terminal.
 - **"My own settings"**, last in the list, puts your `theme.toml` back as it was.
 
-It works offline, contacts nobody, and needs nothing else installed.
+It works offline. Only Community and importing contact ThemeSpace. They send what you typed, and need curl.
 
 ## Install it
 
