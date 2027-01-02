@@ -503,10 +503,17 @@ local function open(all, act)
   end
 
   ya.join(function()
-    local more = true
+    local more, none = true, 0
     while more do
+      local since = ya.time()
       local key = ya.which({ cands = keys, silent = true })
       local act = key and acts[key] and acts[key][2] or false
+      -- Once its terminal is gone, Yazi answers at once with no key, and would forever. It
+      -- stays until this ends.
+      none = not key and ya.time() - since < 0.01 and none + 1 or 0
+      if none > 20 then
+        act = "close"
+      end
       keys_in:send(act)
       -- It waits again right away, as the files get a key that comes before that. But a
       -- question needs the keys itself, and some leave the list.

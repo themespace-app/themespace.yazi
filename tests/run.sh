@@ -21,7 +21,11 @@ until_so() {
 app=$(readlink -f "$(command -v "${1:-yazi}")")
 unset TMUX
 export TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$home"
-trap '[ -z "$site" ] || kill "$site"; tmux kill-server 2>/dev/null || true; sleep 0.3; rm -rf "$home" || true' EXIT
+# Yazi can outlive its terminal, so each one that was started is ended.
+pids=""
+ours() { [ "$(readlink "/proc/$1/cwd" 2>/dev/null | cut -c1-${#home})" = "$home" ]; }
+end_ours() { for one in $pids; do if ours "$one"; then kill -9 "$one" 2>/dev/null || true; fi; done; }
+trap '[ -z "$site" ] || kill "$site"; end_ours; tmux kill-server 2>/dev/null || true; sleep 0.3; rm -rf "$home" || true' EXIT
 tmux -f /dev/null new-session -d -x 110 -y 36 "sleep 1000"
 tmux set -g remain-on-exit on; tmux set -g escape-time 10; tmux set -ga terminal-features ",*:RGB"
 shows() { tmux capture-pane -p | grep -qF "$1"; }
@@ -39,7 +43,7 @@ printf '# My theme\n[mgr]\nmarker_symbol = "|"\n\n[flavor]\ndark = "mine"\nlight
 cp "$config/theme.toml" "$home/before"
 printf '[[mgr.prepend_keymap]]\non = "T"\nrun = "plugin themespace"\n' >"$config/keymap.toml"
 echo hi >"$home/files/hi.txt"
-start() { tmux respawn-pane -k "exec '$app' '$home/files'"; until_so "Yazi didn't start" shows "hi.txt"; sleep 0.5; }
+start() { end_ours; tmux respawn-pane -k "exec '$app' '$home/files'"; pids=$(tmux display -p '#{pane_pid}'); until_so "Yazi didn't start" shows "hi.txt"; sleep 0.5; }
 menu() { tmux send-keys T; until_so "no list" shows "Enter puts on"; }
 find_theme() { tmux send-keys /; until_so "no question" shows "Find a theme"; tmux send-keys -l "$1"; until_so "not found: $1" shows "$2"; sleep 0.3; tmux send-keys Enter; until_so "still asking" hides "Find a theme"; }
 
