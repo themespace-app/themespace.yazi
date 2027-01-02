@@ -33,7 +33,7 @@ run = "plugin themespace"
 desc = "ThemeSpace"
 ```
 
-Before Yazi 26.5.6, a pick shows the next time you open it.
+It needs Yazi 25.12.29 or newer. Before 26.5.6, a pick shows the next time you open it.
 
 ## With the ThemeSpace hub
 
