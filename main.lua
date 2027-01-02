@@ -1,4 +1,4 @@
---- @since 25.5.31
+--- @since 25.12.29
 -- ThemeSpace in Yazi. Its key lists the themes. If the ThemeSpace hub has Yazi, a pick is for
 -- every app in its group. If not, it's for Yazi, and nothing else is needed. The hub installs
 -- this file alone. `alone.lua` is what works without it.
