@@ -45,7 +45,12 @@ printf '[[mgr.prepend_keymap]]\non = "T"\nrun = "plugin themespace"\n' >"$config
 echo hi >"$home/files/hi.txt"
 start() { end_ours; tmux respawn-pane -k "exec '$app' '$home/files'"; pids=$(tmux display -p '#{pane_pid}'); until_so "Yazi didn't start" shows "hi.txt"; sleep 0.5; }
 menu() { tmux send-keys T; until_so "no list" shows "Enter puts on"; }
-find_theme() { tmux send-keys /; until_so "no question" shows "Find a theme"; tmux send-keys -l "$1"; until_so "not found: $1" shows "$2"; sleep 0.3; tmux send-keys Enter; until_so "still asking" hides "Find a theme"; }
+# The pause after a question is as short as someone's own: Yazi closes it itself, and a key
+# that comes at once reaches the files, not the list.
+find_theme() { tmux send-keys /; until_so "no question" shows "Find a theme"; tmux send-keys -l "$1"; until_so "not found: $1" shows "$2"; sleep 0.3; tmux send-keys Enter; until_so "still asking" hides "Find a theme"; sleep 0.2; }
+
+# The list has the theme's colors too, so it's on once that's gone.
+picked() { until_so "still open" hides "Enter puts on"; until_so "not put on" colored "$1"; }
 
 step "nothing changes until a pick"
 start; until_so "theirs isn't on" colored "171;205;239"
@@ -58,7 +63,7 @@ cmp "$config/theme.toml" "$home/before" || fail "listing changed something"
 
 step "a pick puts it on"
 menu; find_theme dracula "Dracula"; tmux send-keys Enter
-until_so "not put on" colored "40;42;54"
+picked "40;42;54"
 
 step "it stays when Yazi starts again"
 start; until_so "not kept" colored "40;42;54"
@@ -72,12 +77,12 @@ until_so "the light one isn't there" grep -q "#eff1f5" "$config/flavors/themespa
 colored "40;42;54" || fail "the dark one is gone"
 
 step "one that Yazi had, and the way back"
-menu; find_theme mine "installed"; tmux send-keys Enter; until_so "not put on" colored "171;205;239"
+menu; find_theme mine "installed"; tmux send-keys Enter; picked "171;205;239"
 menu; find_theme "my own" "My own settings"; tmux send-keys Enter; until_so "still open" hides "Enter puts on"
 until_so "their settings aren't as they were" cmp -s "$config/theme.toml" "$home/before"
 
 step "with the hub, it's the hub's"
-menu; find_theme nord "Nord"; tmux send-keys Enter; until_so "not put on" colored "46;52;64"
+menu; find_theme nord "Nord"; tmux send-keys Enter; picked "46;52;64"
 cat >"$hub" <<'END'
 #!/bin/sh
 [ "$3" = yazi ] || exit 1
@@ -90,11 +95,11 @@ menu
 shows "Also changes Zed" || fail "it doesn't say what else changes"
 hides Comfy || fail "the plugin's own themes are there too"
 find_theme "from the" "From the hub"; tmux send-keys Enter
-until_so "not put on" colored "171;205;239"
+picked "171;205;239"
 until_so "the old pick is kept" [ ! -e "$XDG_STATE_HOME/themespace/yazi.json" ]
 
 step "a hub without Yazi, none, and one that fails"
-printf '#!/bin/sh\nexit 3\n' >"$hub"; menu; find_theme dracula "Dracula"; tmux send-keys Enter; until_so "not put on" colored "40;42;54"
+printf '#!/bin/sh\nexit 3\n' >"$hub"; menu; find_theme dracula "Dracula"; tmux send-keys Enter; picked "40;42;54"
 rm "$hub"; menu; tmux send-keys q; until_so "still open" hides "Enter puts on"
 printf '#!/bin/sh\necho "It broke." >&2; exit 1\n' >"$hub"; chmod +x "$hub"
 tmux send-keys T; until_so "it says nothing" shows "It broke."
@@ -109,12 +114,13 @@ open_tab() {
   for _ in 1 2 3 4 5 6; do
     was=$(tab_now)
     if [ "$was" = "$1" ]; then return; fi
-    tmux send-keys Tab; until_so "it stays on $was" left_tab "$was"
+    # As fast as someone could: one that comes at once reaches the files, not the list.
+    sleep 0.1; tmux send-keys Tab; until_so "it stays on $was" left_tab "$was"
   done
   fail "no tab $1"
 }
 # What someone types on a line of its own: its key, the question and the words.
-answer() { tmux send-keys "$1"; until_so "no question" shows "$2"; tmux send-keys -l -- "$3"; sleep 0.2; tmux send-keys Enter; until_so "still asking" hides "$2"; }
+answer() { tmux send-keys "$1"; until_so "no question" shows "$2"; tmux send-keys -l -- "$3"; sleep 0.2; tmux send-keys Enter; until_so "still asking" hides "$2"; sleep 0.2; }
 leave() { tmux send-keys q; until_so "still open" hides "q closes"; }
 online() { answer / "Search ThemeSpace:" "$1"; }
 asked() { [ "$(wc -l <"$home/asked")" = "$1" ]; }
@@ -157,7 +163,7 @@ asked 2 || fail "it asked again for the same"
 step "one from online, starred and worn"
 find_sly() { tmux send-keys j; sleep 0.2; }
 find_sly; tmux send-keys f; until_so "not starred" shows "★"
-tmux send-keys Enter; until_so "not put on" colored "16;17;18"
+tmux send-keys Enter; picked "16;17;18"
 [ ! -e "$home/broken-out" ] || fail "it broke out"
 python3 - "$config/flavors/themespace-dark.yazi" <<'END' || fail "it broke a file"
 import sys, tomllib, xml.dom.minidom
@@ -182,7 +188,7 @@ tmux send-keys x; sleep 0.2; shows "3 of 665" || fail "it took out a flavor they
 tmux send-keys j; sleep 0.1; tmux send-keys x; until_so "not taken out" shows "2 of 664"; hides "Fern" || fail "it took out another"
 open_tab Community; until_so "it doesn't say so" shows "Couldn't reach ThemeSpace. Enter tries again"
 tmux send-keys Enter; sleep 0.1; until_so "it's stuck" shows "Couldn't reach ThemeSpace. Enter tries again"
-leave; menu; find_theme moss "Moss"; tmux send-keys Enter; until_so "not put on" colored "11;26;18"
+leave; menu; find_theme moss "Moss"; tmux send-keys Enter; picked "11;26;18"
 start; until_so "not kept" colored "11;26;18"
 menu; find_theme "my own" "My own settings"; tmux send-keys Enter
 # As the pretend hub left them.
