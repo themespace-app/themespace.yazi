@@ -44,7 +44,7 @@ cp "$config/theme.toml" "$home/before"
 printf '[[mgr.prepend_keymap]]\non = "T"\nrun = "plugin themespace"\n' >"$config/keymap.toml"
 echo hi >"$home/files/hi.txt"
 start() { end_ours; tmux respawn-pane -k "exec '$app' '$home/files'"; pids=$(tmux display -p '#{pane_pid}'); until_so "Yazi didn't start" shows "hi.txt"; sleep 0.5; }
-menu() { tmux send-keys T; until_so "no list" shows "Enter puts on"; }
+menu() { until_so "still open" hides "Enter puts on"; tmux send-keys T; until_so "no list" shows "Enter puts on"; }
 # The pause after a question is as short as someone's own: Yazi closes it itself, and a key
 # that comes at once reaches the files, not the list.
 find_theme() { tmux send-keys /; until_so "no question" shows "Find a theme"; tmux send-keys -l "$1"; until_so "not found: $1" shows "$2"; sleep 0.3; tmux send-keys Enter; until_so "still asking" hides "Find a theme"; sleep 0.2; }
